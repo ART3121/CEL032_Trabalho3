@@ -1,40 +1,35 @@
-module top_level (
-    input        entry,
-    input        out,
-    input        rst,
-    input        clk,
-    output       LED_VM,
-    output       LED_VD,
-    output       LED_AM,
-    output [3:0] u_7seg,
-    output [3:0] registro
-
+module top_level(
+    input        E,S,RESET,
+    output       L, LED_AM,LED_VM,LED_VD,
+    output [3:0] CONT,
+    output [3:0] HIST
 );
 
-    wire o = ~(u_7seg[0] | u_7seg[1] | u_7seg[2] | u_7seg[3]); // 1 se estacionamento vazio
-    wire l = ~u_7seg[0] & ~u_7seg[1] & u_7seg[2] & u_7seg[3]; // 1 se estacionamento lotado
+// Fios Auxiliares
+    wire VAZIO, ENT, SAI, CLK, U, UN;
 
-    wire e0 = ~(entry | l); // entrada autorizada = 1
-    wire s0 = ~(out | o); // saida autorizada   = 1
+// Detecção de Lotação: Lotado: (1100) e Vazio (0000)
+    assign L = CONT[3] & CONT[2];
+    assign VAZIO = ~(CONT[3] | CONT[2] | CONT[1] | CONT[0]);
 
+// Cancelas
+    assign ENT = ~(E | L);
+    assign SAI = ~(S | VAZIO);
 
-    assign LED_VM = l;         // LED vermelho, lotado
-    assign LED_AM = o;         // LED amarelo , vazio
-    assign LED_VD = ~(l | o);  // LED verde
+// Definição do Clock: Um pulso por movimentação aurotizada
+    assign CLK = ENT ^ SAI;
 
-    register u0_reg ( // registrador 4 bits SIPO
-        .i(e0),
-        .clk(s0 ^ e0),
-        .clr(r),
-        .pre(1'd1),
-        .q(registro[3:0])
-    );
+// Direção do Contador
+    assign U  = ~(E & UN);
+    assign UN = ~(S & U);
 
-    c_ud_13 u0_cud13 ( // contador U/D MOD13
-        .ud(e0),
-        .clk(s0 ^ e0),
-        .clr(r),
-        .q(u_7seg[3:0])
-    );
+// LEDs
+    assign LED_VM = L;
+    assign LED_AM = VAZIO;
+    assign LED_VD = ~(L | VAZIO);
+
+// Contador e Registrador ( Instanciamento )
+    contador_ud13 u_cont(CLK,RESET,U,CONT);
+    registrador   u_reg (U,CLK,1'b1, RESET, HIST);
 
 endmodule

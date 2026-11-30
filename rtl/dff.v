@@ -1,18 +1,18 @@
 module dff (
-    input d,
-    input clk,
-    input pre,
-    input clr,
-    output reg q
+    input D,
+    input CLK,
+    input PRE,
+    input CLR,
+    output reg Q
 );
-always @(negedge clk or negedge clr or negedge pre) 
-begin
-if (!clr)
-    q <= 0;
-else if (!pre)
-    q <= 1;
+
+always @(negedge CLK  or negedge CLR or negedge PRE) begin
+if (!CLR)
+    Q <= 1'b0;
+else if (!PRE)
+    Q <= 1'b1;
 else
-    q <= d;
+    Q <= D;
 end
 
 endmodule
